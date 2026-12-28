@@ -1,0 +1,59 @@
+# Both RealSense cameras on the AMR. Read by realsense2_camera's
+# rs_camera.launch.py: one camera node is started for each entry.
+#
+# Fill in each camera's serial number (rs-enumerate-devices -s). Keep the quotes,
+# so the number is read as a string.
+#
+# Any key other than name, namespace, serial_no, resolution and depth_resolution
+# is passed to the camera node as a parameter. Keys that are not listed keep the
+# node's own default; enable_infra1/2 must be set to false here, otherwise the
+# infrared streams open at their default profile next to the depth stream.
+# enable_accel/gyro also default to true, so they are set to false on a camera
+# whose IMU is not used.
+#
+# On arm64 (MIC-732) the point cloud parameters are pointcloud__neon_.*;
+# pointcloud.* is silently ignored there.
+
+cameras:
+  - name: 'front_stereo_camera'
+    namespace: ''
+    serial_no: "<front_camera_serial_number>"
+    resolution:            # color stream
+      width: 640
+      height: 480
+      fps: 6
+    depth_resolution:      # depth stream
+      width: 424
+      height: 240
+      fps: 6
+    pointcloud__neon_.enable: true
+    pointcloud__neon_.stream_filter: 2   # color the points from the color stream
+    align_depth.enable: true
+    enable_infra1: false
+    enable_infra2: false
+    enable_motion: false
+    enable_accel: false    # both default to true on a camera with an IMU
+    enable_gyro: false
+
+  - name: 'rear_stereo_camera'
+    namespace: ''
+    serial_no: "<rear_camera_serial_number>"
+    resolution:
+      width: 640
+      height: 480
+      fps: 6
+    depth_resolution:
+      width: 424
+      height: 240
+      fps: 6
+    pointcloud__neon_.enable: true       # for rear obstacle avoidance; false if not needed
+    pointcloud__neon_.stream_filter: 2
+    align_depth.enable: true
+    enable_infra1: false
+    enable_infra2: false
+    enable_motion: true
+    enable_accel: true     # IMU: accelerometer
+    enable_gyro: true      # IMU: gyroscope
+    accel_fps: 200         # Hz, independent of the image fps
+    gyro_fps: 200
+    unite_imu_method: 2    # publish both on a single imu topic
