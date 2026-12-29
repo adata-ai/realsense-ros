@@ -4,70 +4,53 @@ AMR 上 Intel RealSense D435i 深度相機的 ROS 2 驅動。本 repo fork 自 [
 
 原廠的 README 保留在 [README_upstream.md](README_upstream.md)，完整的參數、topic 與功能說明請見該文件。
 
-## 前提
+## 已驗證環境
 
-本 repo 適用環境為 ROS 2 Humble。
+| 項目 | 版本 |
+|---|---|
+| 主機 | 研華 MIC-732（arm64） |
+| BSP | JetPack 6.2（L4T 36.4.3，kernel `5.15.148-tegra`） |
+| 主機 kernel patch | `uvcvideo` `1.1.1-realsense` |
+| container 系統 | Ubuntu 22.04 |
+| container ROS 2 | Humble |
+| container librealsense | v2.58.3，V4L2 後端 |
+| 相機 | Intel RealSense D435i ×2，USB 3，韌體 5.17.3.10 |
 
-驅動需要 **librealsense v2.58.3**。先檢查環境裡已經裝了哪個版本：
+以上是我們實際編譯、執行並確認過 topic 的環境，驗證日期為 2026-12-29。文件內容以這個環境的實測結果為準；其他硬體、BSP、ROS 2 版本或參數組合沒有驗證過，使用前請自行測試。
 
-```bash
-pkg-config --modversion realsense2
-dpkg -l | grep librealsense2
-```
+## 主機需求
 
-- 第一行顯示 `2.58.3`：已經從原始碼裝好這個版本（例如 container 的 image 裡已經裝好），可以直接往下。
-- 第一行沒有輸出或版本不同：從原始碼編譯安裝 v2.58.3，步驟見 librealsense 的[安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation.md)。
-- 第二行列出套件：那是用 apt 裝的版本（例如 `ros-humble-librealsense2`），和 v2.58.3 不同，可能跟原始碼安裝的版本衝突，建議移除。
+相機需要主機上的 kernel patch 和 udev 規則。kernel 和 udev 由主機管理，在 container 裡安裝沒有作用，所以這一節都在**主機上**執行。**開發版 AMR 交付時兩項都已經裝好，確認即可**；其他主機，或重刷 BSP 之後，要自己安裝。
 
-使用 container 時，這兩行要在 container 裡執行，因為 librealsense 裝在 image 裡。
+### kernel patch
 
-在 MIC-732 上，librealsense 使用 **V4L2 後端**（從原始碼編譯時設定 `-DFORCE_RSUSB_BACKEND=false`，也是預設值），透過 kernel 驅動存取相機，所以 kernel 要先打 RealSense patch。檢查：
+librealsense 使用 **V4L2 後端**，也就是編譯時的預設值。它透過主機的 kernel 驅動存取相機，所以主機的 kernel 要有 RealSense patch。檢查：
 
 ```bash
 modinfo -F version uvcvideo
 ```
 
-- 顯示 `1.1.1-realsense`：已經裝好。
-- 沒有 `-realsense`：還沒裝。相機仍然偵測得到，但讀不到 IMU 和影像的 metadata。安裝步驟見 librealsense 的 [Jetson 安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation_jetson.md)，使用其中的 `patch-realsense-ubuntu-L4T.sh`。
+- 顯示 `1.1.1-realsense`：已經裝好，**不用再做**。
+- 沒有 `-realsense`：還沒裝。相機仍然偵測得到，但 IMU 和影像的 metadata 可能讀不到。安裝步驟見 librealsense 的 [Jetson 安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation_jetson.md)，使用其中的 `patch-realsense-ubuntu-L4T.sh`。
 
-D435i 的韌體需為 **5.17.3.10 或更新**（librealsense v2.58.3 官方 release notes 的要求）。韌體版本可以用 `rs-enumerate-devices` 查看。
-
-## 在 container 裡使用
-
-如果你在 Docker container 裡編譯和執行本 repo，各步驟的執行位置如下：
-
-| 步驟 | 在哪裡執行 |
-|---|---|
-| 取得原始碼 | 主機。clone 到會掛載進 container 的 workspace，例如 `~/amr_dev/ros2_ws/src` |
-| 安裝相依套件 | container 裡。image 已經裝好相依套件時可以略過 |
-| 編譯、執行 | container 裡 |
-
-需要另一個終端機時，從主機進入同一個 container：
-
-```bash
-docker exec -it <container_name> bash
-```
-
-把 `<container_name>` 換成你的 container 名稱（`docker ps` 可以查到）。container 用 root 執行時，編譯產生的 `build/`、`install/`、`log/` 在主機上會屬於 root，要用 `sudo` 才能刪。
-
-進入後，先 source ROS 2 和 workspace 才能使用 `ros2` 指令；image 已經設定好自動 source 時可以略過：
-
-```bash
-source /opt/ros/humble/setup.bash
-source /path/to/ros2_ws/install/setup.bash
-```
-
-`/path/to/ros2_ws` 請換成 workspace 在 container 裡的實際路徑。
-
-kernel patch 和相機的 udev 規則都要裝在主機上，因為 kernel 和 udev 由主機管理，在 container 裡安裝沒有作用。`modinfo` 也要在主機上執行。檢查 udev 規則：
+### udev 規則
 
 ```bash
 ls /etc/udev/rules.d/ | grep realsense
 ```
 
-沒有輸出時，照 librealsense [安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation.md)裡設定 udev 規則的步驟（`setup_udev_rules.sh`），在主機上安裝。
+- 有 `99-realsense-libusb.rules`：已經裝好，**不用再做**。
+- 沒有：還沒裝。照 librealsense [安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation.md)裡設定 udev 規則的步驟（`setup_udev_rules.sh`）安裝。
+
+## 執行環境
+
+除了[主機需求](#主機需求)和[備份設定檔](#備份設定檔)，以下指令都在 **container 裡**執行。container 的建立和進入方式見 `docker` repo 的 README，進入後會自動 source ROS 2 和 workspace。
+
+已經照 `docker` repo 的 README 做到編譯完成時，直接從[執行](#執行)開始。標示「（選做）」的步驟預設收起來，符合說明的情況時才需要展開。
 
 ## 取得原始碼
+
+`~/amr_dev` 是本專案的目錄名稱，由下面的第一個指令建立，裡面的 `ros2_ws` 是 ROS 2 workspace。本文件的原始碼、編譯、設定檔和 container 掛載路徑都以這個目錄為基準；要用別的名稱或位置時，這些路徑都要一起改。
 
 ```bash
 mkdir -p ~/amr_dev/ros2_ws/src
@@ -75,51 +58,100 @@ cd ~/amr_dev/ros2_ws/src
 git clone -b main https://github.com/adata-ai/realsense-ros.git
 ```
 
-## 安裝相依套件（選做）
+## 安裝相依套件
 
-環境裡已經裝好相依套件時（例如 container 的 image 已經裝好）可以略過。否則用 rosdep 安裝，並跳過 librealsense2，避免 apt 再裝一份 SDK：
+### librealsense
+
+驅動需要 **librealsense v2.58.3**。先檢查已經裝了哪個版本：
+
+```bash
+pkg-config --modversion realsense2
+dpkg -l | grep librealsense2
+```
+
+- 第一行顯示 `2.58.3`，第二行沒有輸出：已經從原始碼裝好，可以直接往下。
+- 第一行沒有輸出或版本不同：先確認指令是在 container 裡執行，不是在主機上。確定沒有安裝時，從原始碼編譯安裝 v2.58.3，步驟見 librealsense 的[安裝說明](https://github.com/realsenseai/librealsense/blob/v2.58.3/doc/installation.md)。
+- 第二行列出套件：那是用 apt 裝的另一份 SDK（例如 `ros-humble-librealsense2`），可能跟原始碼安裝的那份衝突，建議移除。
+
+### 其他相依套件
+
+`docker` repo 的 image 已經裝好相依套件，**不用再做**。編譯時出現缺少套件的錯誤才需要。
+
+<details>
+<summary>（選做）展開安裝步驟</summary>
+
+用 rosdep 安裝，需要連網：
 
 ```bash
 cd ~/amr_dev/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y --skip-keys=librealsense2
+sudo apt-get update
+rosdep update
+rosdep install --from-paths src/realsense-ros --ignore-src -r -y --skip-keys=librealsense2
 ```
+
+`--skip-keys=librealsense2` 不能省略，否則 apt 會再裝一份 SDK，可能和原始碼安裝的那份衝突。
+
+</details>
 
 ## 編譯
 
 ```bash
 cd ~/amr_dev/ros2_ws
 source /opt/ros/humble/setup.bash
-colcon build --symlink-install --packages-up-to realsense2_camera
+colcon build --symlink-install
 source install/setup.bash
 ```
+
+這會編譯 workspace 裡的所有套件。最後的 `Summary` 沒有 `failed` 或 `aborted` 就是成功；出現 `packages had stderr output` 是編譯警告，不影響使用。
 
 ## 執行
 
 ### 查相機序號
 
-每顆相機用序號指定。列出目前接上的相機：
+每顆相機用序號指定。列出目前接上的相機，以及它們的序號和韌體版本：
 
 ```bash
 rs-enumerate-devices -s
 ```
 
+韌體需為 **5.17.3.10 或更新**（librealsense v2.58.3 官方 release notes 的要求）。
+
 一顆相機一次只能被一個程式開啟，請先關掉 `realsense-viewer` 和其他相機節點。
 
-接了兩顆相機時，清單看不出哪個序號是前、哪個是後。用下一節的指令啟動其中一個序號，在 RViz 按 **Add**，在 **By display type** 選 **Image**，把 **Topic** 選成它的彩色影像，看拍的是車前還是車後，就能分辨。
+這時還不用填 `rs_camera.yaml`，序號是從相機本身讀出來的。先把列出的兩個序號記下來。
 
-### 單顆相機
+### 分辨前後相機
 
-```bash
-ros2 launch realsense2_camera rs_launch.py serial_no:=_<serial_number>
-```
+清單看不出哪個序號是前、哪個是後，要各別啟動來看畫面。已經知道的話，**不用再做**。
 
-把 `<serial_number>` 換成上一步查到的序號。序號前面的 `_` 是為了讓它以字串傳入。topic 會出現在 `/camera/camera/` 底下，例如 `/camera/camera/color/image_raw`。
+<details>
+<summary>（選做）展開分辨步驟</summary>
+
+1. 挑其中一個序號，單獨啟動那顆相機。這個指令不會讀 `rs_camera.yaml`：
+
+   ```bash
+   ros2 launch realsense2_camera rs_launch.py serial_no:=_<serial_number>
+   ```
+
+   把 `<serial_number>` 換成剛才查到的序號，前面的 `_` 要保留，它是為了讓序號以字串傳入。
+
+2. 開另一個終端機，啟動 RViz：
+
+   ```bash
+   rviz2
+   ```
+
+   按 **Add**，在 **By display type** 選 **Image**，把 **Topic** 選成 `/camera/camera/color/image_raw`，看拍的是車前還是車後。
+
+3. 記下這個序號是前還是後，另一個序號就是另一顆。看完後在兩個終端機按 Ctrl-C 停掉。
+
+</details>
 
 ### 用 YAML 啟動兩顆相機
 
 `rs_camera.launch.py` 會啟動 YAML 檔裡列出的每一顆相機。第一顆立刻啟動，之後每一顆延後 `camera_start_delay_sec` 秒，避免多顆相機同時在 USB 上初始化。
 
-設定檔是本 repo 的 `realsense2_camera/config/rs_camera.yaml`，內容如下。使用前，先把兩個 `serial_no` 換成你的相機序號，保留引號：
+設定檔是本 repo 的 `realsense2_camera/config/rs_camera.yaml`，內容如下。使用前，先把兩個 `serial_no` 換成上面查到的前、後相機序號，保留引號：
 
 ```yaml
 cameras:
@@ -169,6 +201,14 @@ cameras:
 
 `name`、`namespace`、`serial_no`、`resolution`、`depth_resolution` 以外的欄位，會直接當成參數傳給相機節點；沒寫的參數則用相機節點自己的預設值。`enable_infra1`、`enable_infra2` 一定要設成 `false`，否則紅外線串流會用預設的解析度和幀率，跟深度串流一起開，結果收不到影像。
 
+上面的 YAML 裡，幾個可以依用途調整的設定：
+
+- **點雲參數的名稱**：在 MIC-732（arm64）上要寫 `pointcloud__neon_.*`，不是原廠文件的 `pointcloud.*`，否則會被忽略，沒有點雲也不會報錯。
+- **後相機點雲**：前、後相機都開點雲，用於前方和後方的避障。後相機如果只用來看 AprilTag，不需要後方避障，可以把後相機的 `pointcloud__neon_.enable` 改成 `false`，節省運算資源。
+- **點雲上色**：`pointcloud__neon_.stream_filter: 2` 用彩色影像替點雲上色。沒設時點雲沒有顏色。
+- **IMU 頻率**：`accel_fps`、`gyro_fps` 指定加速度計和陀螺儀的頻率（Hz），和影像的 `fps` 無關。
+- **前相機 IMU**：只有後相機開 IMU。`enable_accel`、`enable_gyro` 在相機節點的預設值是 `true`，所以前相機要明確設成 `false`，不能省略。
+
 啟動兩顆相機。一定要指定 `config_file`，因為 launch 檔的預設路徑在你的機器上不存在：
 
 ```bash
@@ -178,48 +218,11 @@ ros2 launch realsense2_camera rs_camera.launch.py \
 
 repo 放在別的位置時，請改成實際路徑。這裡不能用 `~`，接在 `:=` 後面的 `~` 不會展開成家目錄。改完 `rs_camera.yaml` 重新 launch 就生效，不用重新編譯。
 
-第二顆相機預設會晚 20 秒啟動。可以用 `camera_start_delay_sec:=<seconds>` 調整，但不要太短：前相機約需 7 秒才會就緒，還沒就緒就啟動第二顆，可能互相干擾。
+第二顆相機會晚 20 秒啟動，避免和第一顆互相干擾。這是 `camera_start_delay_sec` 的預設值，我們只驗證過這個值。
 
-> **ARM 上的點雲參數：** 在 MIC-732 這類 arm64 電腦上，點雲參數叫 `pointcloud__neon_.*`，不是 `pointcloud.*`。寫成 `pointcloud.enable` 會被直接忽略，不會報錯，也不會發布點雲。在 x86 上則是 `pointcloud.*`。
+### 啟動後的輸出
 
-上面的 YAML 裡，幾個可以依用途調整的設定：
-
-- **後相機點雲**：前、後相機都開點雲，用於前方和後方的避障。後相機如果只用來看 AprilTag，不需要後方避障，可以把後相機的 `pointcloud__neon_.enable` 改成 `false`，節省運算資源。
-- **點雲上色**：`pointcloud__neon_.stream_filter: 2` 用彩色影像替點雲上色。沒設時點雲沒有顏色。
-- **IMU 頻率**：`accel_fps`、`gyro_fps` 指定加速度計和陀螺儀的頻率（Hz），和影像的 `fps` 無關。
-- **前相機 IMU**：只有後相機開 IMU。`enable_accel`、`enable_gyro` 在相機節點的預設值是 `true`，所以前相機要明確設成 `false`，不能省略。
-
-### 確認 topic
-
-照上面的 YAML，主要的 topic 如下：
-
-| Topic | 內容 |
-|---|---|
-| `/front_stereo_camera/color/image_raw` | 前相機彩色影像 |
-| `/front_stereo_camera/depth/image_rect_raw` | 前相機深度影像 |
-| `/front_stereo_camera/aligned_depth_to_color/image_raw` | 前相機對齊到彩色影像的深度 |
-| `/front_stereo_camera/depth/color/points` | 前相機點雲 |
-| `/rear_stereo_camera/color/image_raw` | 後相機彩色影像 |
-| `/rear_stereo_camera/depth/image_rect_raw` | 後相機深度影像 |
-| `/rear_stereo_camera/aligned_depth_to_color/image_raw` | 後相機對齊到彩色影像的深度 |
-| `/rear_stereo_camera/depth/color/points` | 後相機點雲 |
-| `/rear_stereo_camera/imu` | 後相機 IMU |
-
-```bash
-ros2 topic hz /front_stereo_camera/color/image_raw
-```
-
-> **輸出範例（不用輸入）**
->
-> ```text
-> average rate: 5.686
-> ```
-
-設定是 6 Hz，量到的彩色影像和點雲頻率通常會略低。這兩種資料每筆約 700–900 KB，`ros2 topic hz` 用 best effort 接收，傳輸時會漏掉幾筆，不是相機掉幀。需要每一張都收到時，subscriber 的 QoS 改用 reliable。
-
-### 預期結果
-
-兩顆相機都會印出 `RealSense Node Is Up!`，第二顆在第一顆之後 20 秒才啟動（節錄，序號以 `<...>` 代替）：
+**啟動的終端機**裡，兩顆相機都會印出 `RealSense Node Is Up!`，第二顆在第一顆之後 20 秒才啟動（節錄，序號以 `<...>` 代替）：
 
 > **輸出範例（不用輸入）**
 >
@@ -246,7 +249,43 @@ ros2 topic hz /front_stereo_camera/color/image_raw
 - `Device USB type` 要是 `3.x`。顯示 `2.1` 代表接到 USB 2，請換連接埠或線材。
 - 每顆相機啟動時會出現 `No valid configuration file found` 和 `re-enable the stream for the change to take effect`，開 IMU 的相機還會出現 `IMU Calibration is not available`。這些警告在實測時都有出現，影像和 IMU 仍正常發布。
 
-在 RViz 加入 **PointCloud2**，**Topic** 選該相機的 `depth/color/points`，會看到用彩色影像上色的點雲。
+### 確認 topic
+
+兩顆都出現 `RealSense Node Is Up!` 之後，驅動保持執行，**開另一個終端機**確認。照上面的 YAML，主要的 topic 如下：
+
+| Topic | 內容 |
+|---|---|
+| `/front_stereo_camera/color/image_raw` | 前相機彩色影像 |
+| `/front_stereo_camera/depth/image_rect_raw` | 前相機深度影像 |
+| `/front_stereo_camera/aligned_depth_to_color/image_raw` | 前相機對齊到彩色影像的深度 |
+| `/front_stereo_camera/depth/color/points` | 前相機點雲 |
+| `/rear_stereo_camera/color/image_raw` | 後相機彩色影像 |
+| `/rear_stereo_camera/depth/image_rect_raw` | 後相機深度影像 |
+| `/rear_stereo_camera/aligned_depth_to_color/image_raw` | 後相機對齊到彩色影像的深度 |
+| `/rear_stereo_camera/depth/color/points` | 後相機點雲 |
+| `/rear_stereo_camera/imu` | 後相機 IMU |
+
+```bash
+ros2 topic hz /front_stereo_camera/color/image_raw
+```
+
+> **輸出範例（不用輸入）**
+>
+> ```text
+> average rate: 5.686
+> ```
+
+設定是 6 Hz，量到的彩色影像和點雲頻率通常會略低。這兩種資料每筆約 700–900 KB，`ros2 topic hz` 用 best effort 接收，傳輸時會漏掉幾筆，不是相機掉幀。需要每一張都收到時，subscriber 的 QoS 改用 reliable。
+
+### 用 RViz 查看
+
+開另一個終端機，啟動 RViz：
+
+```bash
+rviz2
+```
+
+把 **Fixed Frame** 設成該相機的 frame（例如 `front_stereo_camera_link`），按 **Add**，在 **By display type** 選 **PointCloud2**，再把它的 **Topic** 選成該相機的 `depth/color/points`，會看到用彩色影像上色的點雲。
 
 前相機的點雲，左下角是彩色影像（Fixed Frame：`front_stereo_camera_link`）：
 
@@ -255,3 +294,45 @@ ros2 topic hz /front_stereo_camera/color/image_raw
 後相機的點雲，左下角是彩色影像（Fixed Frame：`rear_stereo_camera_link`）：
 
 ![後相機的點雲](rviz_rear_camera.png)
+
+## 備份設定檔
+
+repo 裡的相機序號是空的，填好的序號只存在這台機器上。填好後請備份到 workspace 以外的地方，重新 clone 後才能還原：
+
+```bash
+mkdir -p ~/amr_dev_config_backup
+cp ~/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml ~/amr_dev_config_backup/
+```
+
+重新 clone 後還原：
+
+```bash
+cp ~/amr_dev_config_backup/rs_camera.yaml ~/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml
+```
+
+重新 clone 之後請直接還原，不要先備份，否則空的範本會蓋掉備份。備份和還原都在**主機上**執行，放在 container 裡的話，移除 container 時會一起消失。
+
+要更新程式時，在本 repo 裡執行 `git pull` 就好，改過的設定會保留。如果出現 `Your local changes to the following files would be overwritten by merge`，代表 repo 也改了同一個檔案：先備份，再比對兩邊的差異後手動合併。
+
+## 疑難排解
+
+| 症狀 | 處理方式 |
+|---|---|
+| 找不到相機，或主機沒有 `/dev/video*` | 先關掉其他使用相機的程式，再重新插拔相機，仍然沒有就重開機 |
+| 相機被占用 | 可能是之前沒按 Ctrl-C 就關掉視窗，驅動還在執行，或有其他 container 正在使用。先停掉它們，也可以在主機上執行 `docker restart <container_name>` 清掉殘留的程式 |
+| 某顆相機沒有出現 `RealSense Node Is Up!` | 確認 `serial_no` 已經填好，而且和 `rs-enumerate-devices -s` 列出的相同。序號正確時，按 Ctrl-C 停掉，再重新 launch |
+| 有影像，但沒有 IMU | 檢查主機的 kernel patch，見「主機需求」 |
+| 找不到 yaml（`No such file or directory`） | 接在 `:=` 後面的路徑不能用 `~`，要寫成 `$HOME`，並確認檔案存在 |
+| RViz 開了，但沒有畫面或點雲 | **Fixed Frame** 還是 `map`，要改成 `front_stereo_camera_link` 或 `rear_stereo_camera_link` |
+
+## 已知限制
+
+- 只驗證過兩顆 D435i，以及上面 `rs_camera.yaml` 的解析度與幀率。提高設定值會增加 USB 頻寬和運算量，請自行測試。
+- 按 Ctrl-C 停止時，可能出現 `failed to terminate '5' seconds after receiving 'SIGINT'` 和 `process has died`，不影響下次啟動。
+- 同一顆相機一次只能由一個程式使用。
+
+## 授權
+
+Apache License 2.0，條款見 [LICENSE](LICENSE)。
+
+本軟體依授權條款以「現狀」提供，不附帶任何擔保。用在實際的機器人上之前，請自行評估並測試安全性。
