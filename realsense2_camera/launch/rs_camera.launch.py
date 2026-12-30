@@ -4,6 +4,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction, TimerAction
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 import launch_ros.actions
+from launch_ros.substitutions import FindPackageShare
 
 def launch_nodes_from_yaml(context, *args, **kwargs):
     # Get the path to the YAML file from the launch argument
@@ -50,7 +51,6 @@ def launch_nodes_from_yaml(context, *args, **kwargs):
         # pointcloud.enable is silently ignored: the parameter is never
         # declared, no /depth/color/points appears, and nothing is logged.
         # On x86 the same parameters are pointcloud.*.
-        # See docker/realsense/HANDBOOK-ros2-multicam.md.
         for key, value in camera_info.items():
             if key not in ['name', 'namespace', 'serial_no',
                            'resolution', 'depth_resolution']:
@@ -86,16 +86,11 @@ def launch_nodes_from_yaml(context, *args, **kwargs):
     return nodes_to_launch
 
 def generate_launch_description():
-    # Default camera config from service/config
-    config_root = LaunchConfiguration('config_root')
-    default_config_file = PathJoinSubstitution([config_root, 'camera', 'rs_camera.yaml'])
+    # Default camera config shipped with this package
+    default_config_file = PathJoinSubstitution(
+        [FindPackageShare('realsense2_camera'), 'config', 'rs_camera.yaml'])
 
     return LaunchDescription([
-        DeclareLaunchArgument(
-            'config_root',
-            default_value='/home/harvey/ros2_amr100/service/config/AMR100',
-            description='External config root path'
-        ),
         DeclareLaunchArgument(
             'config_file',
             default_value=default_config_file,

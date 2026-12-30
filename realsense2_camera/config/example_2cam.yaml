@@ -2,7 +2,7 @@
 cameras:
   - name: 'master_cam'
     namespace: ''
-    serial_no: "213622251746" 
+    serial_no: "<master_camera_serial_number>"
     resolution:
       width: 640
       height: 480
@@ -15,7 +15,7 @@ cameras:
 
   - name: 'slave_cam'
     namespace: ''
-    serial_no: "213622252894"
+    serial_no: "<slave_camera_serial_number>"
     resolution:
       width: 640
       height: 480
