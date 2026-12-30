@@ -1,8 +1,9 @@
-# Both RealSense cameras on the AMR. Read by realsense2_camera's
+# RealSense cameras on the AMR. Read by realsense2_camera's
 # rs_camera.launch.py: one camera node is started for each entry.
 #
 # Fill in each camera's serial number (rs-enumerate-devices -s). Keep the quotes,
-# so the number is read as a string.
+# so the number is read as a string. The nurse version has a third camera at the
+# top: uncomment the last entry. The base version uses only the first two.
 #
 # Any key other than name, namespace, serial_no, resolution and depth_resolution
 # is passed to the camera node as a parameter. Keys that are not listed keep the
@@ -57,3 +58,24 @@ cameras:
     accel_fps: 200         # Hz, independent of the image fps
     gyro_fps: 200
     unite_imu_method: 2    # publish both on a single imu topic
+
+  # Top camera, nurse version only.
+  # - name: 'top_stereo_camera'
+  #   namespace: ''
+  #   serial_no: "<top_camera_serial_number>"
+  #   resolution:
+  #     width: 640
+  #     height: 480
+  #     fps: 6
+  #   depth_resolution:
+  #     width: 424
+  #     height: 240
+  #     fps: 6
+  #   pointcloud__neon_.enable: true
+  #   pointcloud__neon_.stream_filter: 2
+  #   align_depth.enable: true
+  #   enable_infra1: false
+  #   enable_infra2: false
+  #   enable_motion: false
+  #   enable_accel: false
+  #   enable_gyro: false
