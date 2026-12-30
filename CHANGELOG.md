@@ -1,3 +1,19 @@
+## [v2.0.1] - 2026-12-30
+
+**Type: update (documentation)**
+
+The two-camera AMR50 is now called all, the same name as in `amr_description`. Nothing changes in how the cameras run.
+
+- **Version:** 2.0.0 → 2.0.1 (PATCH). Launch arguments, parameters and topics are unchanged.
+- **Naming:** base is only the motor and CCU layer, all is the complete chassis, nurse is all plus the upper cabinet. Older entries below still say base for what is now all.
+
+**類型：更新（文件）**
+
+兩顆相機的 AMR50 改稱 all，和 `amr_description` 用同樣的名稱。相機的運作方式沒有改變。
+
+- **版號：**2.0.0 → 2.0.1（PATCH）。launch 參數、設定參數和 topic 都不變。
+- **命名：**base 只有馬達和 CCU 層，all 是完整底盤，nurse 是 all 加上上層櫃體。下方舊版紀錄裡的 base 就是現在的 all。
+
 ## v2.0.0 — 2026-12-30
 
 **Type: feature**
