@@ -17,7 +17,7 @@ def launch_nodes_from_yaml(context, *args, **kwargs):
             LaunchConfiguration('camera_start_delay_sec').perform(context)
         )
 
-    # D435 devices share the USB controller. Starting both cameras at the
+    # D435 devices share the USB controller. Starting two cameras at the
     # same time can make librealsense reconfigure streams concurrently and
     # has caused intermittent SIGSEGV on the second camera during boot.
     nodes_to_launch = []
@@ -69,11 +69,11 @@ def launch_nodes_from_yaml(context, *args, **kwargs):
         if not nodes_to_launch:
             nodes_to_launch.append(camera_node)
         else:
-            # Give the first camera time to finish opening depth and RGB
+            # Give the previous camera time to finish opening depth and RGB
             # profiles before touching the next USB device.
             nodes_to_launch.append(
                 TimerAction(
-                    period=camera_start_delay,
+                    period=camera_start_delay * len(nodes_to_launch),
                     actions=[
                         LogInfo(
                             msg=f"[RealSense] starting {camera_info['name']} after USB settling"
