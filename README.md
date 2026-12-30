@@ -122,11 +122,11 @@ rs-enumerate-devices -s
 
 一顆相機一次只能被一個程式開啟，請先關掉 `realsense-viewer` 和其他相機節點。
 
-這時還不用填 `rs_camera.yaml`，序號是從相機本身讀出來的。先把列出的兩個序號記下來。
+這時還不用填 `rs_camera.yaml`，序號是從相機本身讀出來的。先把列出的序號記下來：base 車型兩顆，nurse 車型多一顆上層相機，共三顆。
 
-### 分辨前後相機
+### 分辨前、後、上層相機
 
-清單看不出哪個序號是前、哪個是後，要各別啟動來看畫面。已經知道的話，**不用再做**。
+清單看不出每個序號裝在哪裡，要各別啟動來看畫面。已經知道的話，**不用再做**。
 
 <details>
 <summary>（選做）展開分辨步驟</summary>
@@ -145,17 +145,17 @@ rs-enumerate-devices -s
    rviz2
    ```
 
-   按 **Add**，在 **By display type** 選 **Image**，把 **Topic** 選成 `/camera/camera/color/image_raw`，看拍的是車前還是車後。
+   按 **Add**，在 **By display type** 選 **Image**，把 **Topic** 選成 `/camera/camera/color/image_raw`，用手輪流遮住每顆相機的鏡頭，畫面變暗的那一顆就是這個序號。nurse 的前相機和上層相機都朝車前，只看方向分不出來。
 
-3. 記下這個序號是前還是後，另一個序號就是另一顆。看完後在兩個終端機按 Ctrl-C 停掉。
+3. 記下這個序號的位置，在兩個終端機按 Ctrl-C 停掉，再換下一個序號。
 
 </details>
 
-### 用 YAML 啟動兩顆相機
+### 用 YAML 啟動全部相機
 
-`rs_camera.launch.py` 會啟動 YAML 檔裡列出的每一顆相機。第一顆立刻啟動，之後每一顆延後 `camera_start_delay_sec` 秒，避免多顆相機同時在 USB 上初始化。
+`rs_camera.launch.py` 會啟動 YAML 檔裡列出的每一顆相機。第一顆立刻啟動，之後每一顆都比前一顆晚 `camera_start_delay_sec` 秒，避免多顆相機同時在 USB 上初始化。
 
-設定檔是本 repo 的 `realsense2_camera/config/rs_camera.yaml`，內容如下。使用前，先把兩個 `serial_no` 換成上面查到的前、後相機序號，保留引號：
+設定檔是本 repo 的 `realsense2_camera/config/rs_camera.yaml`，前、後相機的內容如下。使用前，先把兩個 `serial_no` 換成上面查到的前、後相機序號，保留引號：
 
 ```yaml
 cameras:
@@ -203,6 +203,8 @@ cameras:
     unite_imu_method: 2    # publish both on a single imu topic
 ```
 
+nurse 車型的上層相機 `top_stereo_camera` 寫在檔案最後，預設是註解。使用時把整段開頭的 `# ` 刪掉，讓 `- name` 和前兩顆對齊，再填入序號。設定和前相機相同。base 車型不用改。
+
 `name`、`namespace`、`serial_no`、`resolution`、`depth_resolution` 以外的欄位，會直接當成參數傳給相機節點；沒寫的參數則用相機節點自己的預設值。`enable_infra1`、`enable_infra2` 一定要設成 `false`，否則紅外線串流會用預設的解析度和幀率，跟深度串流一起開，結果收不到影像。
 
 上面的 YAML 裡，幾個可以依用途調整的設定：
@@ -213,7 +215,7 @@ cameras:
 - **IMU 頻率**：`accel_fps`、`gyro_fps` 指定加速度計和陀螺儀的頻率（Hz），和影像的 `fps` 無關。
 - **前相機 IMU**：只有後相機開 IMU。`enable_accel`、`enable_gyro` 在相機節點的預設值是 `true`，所以前相機要明確設成 `false`，不能省略。
 
-啟動兩顆相機，預設會讀上面的 `rs_camera.yaml`：
+啟動相機，預設會讀上面的 `rs_camera.yaml`：
 
 ```bash
 ros2 launch realsense2_camera rs_camera.launch.py
@@ -223,11 +225,11 @@ ros2 launch realsense2_camera rs_camera.launch.py
 
 要用別的設定檔時，用 `config_file` 指定，例如 `config_file:=$HOME/amr_dev/my_camera.yaml`。這裡不能用 `~`，接在 `:=` 後面的 `~` 不會展開成家目錄。
 
-第二顆相機會晚 20 秒啟動，避免和第一顆互相干擾。這是 `camera_start_delay_sec` 的預設值，我們只驗證過這個值。
+每顆相機比前一顆晚 20 秒啟動，避免互相干擾：第二顆在第 20 秒，第三顆在第 40 秒。這是 `camera_start_delay_sec` 的預設值，我們只驗證過這個值。
 
 ### 啟動後的輸出
 
-**啟動的終端機**裡，兩顆相機都會印出 `RealSense Node Is Up!`，第二顆在第一顆之後 20 秒才啟動（節錄，序號以 `<...>` 代替）：
+**啟動的終端機**裡，每顆相機都會印出 `RealSense Node Is Up!`（以下是兩顆相機的節錄，序號以 `<...>` 代替）：
 
 > **輸出範例（不用輸入）**
 >
@@ -256,7 +258,7 @@ ros2 launch realsense2_camera rs_camera.launch.py
 
 ### 確認 topic
 
-兩顆都出現 `RealSense Node Is Up!` 之後，驅動保持執行，**開另一個終端機**確認。照上面的 YAML，主要的 topic 如下：
+全部出現 `RealSense Node Is Up!` 之後，驅動保持執行，**開另一個終端機**確認。照上面的 YAML，主要的 topic 如下：
 
 | Topic | 內容 |
 |---|---|
@@ -269,6 +271,8 @@ ros2 launch realsense2_camera rs_camera.launch.py
 | `/rear_stereo_camera/aligned_depth_to_color/image_raw` | 後相機對齊到彩色影像的深度 |
 | `/rear_stereo_camera/depth/color/points` | 後相機點雲 |
 | `/rear_stereo_camera/imu` | 後相機 IMU |
+
+nurse 的上層相機有同樣的彩色、深度、對齊深度和點雲 topic，名稱開頭是 `/top_stereo_camera`。
 
 ```bash
 ros2 topic hz /front_stereo_camera/color/image_raw
@@ -290,7 +294,7 @@ ros2 topic hz /front_stereo_camera/color/image_raw
 rviz2
 ```
 
-要同時看兩顆相機和車體，先啟動 [amr_description](https://github.com/adata-ai/amr_description)，再把 **Fixed Frame** 設成 `base_link`。
+要同時看全部相機和車體，先啟動 [amr_description](https://github.com/adata-ai/amr_description)，再把 **Fixed Frame** 設成 `base_link`。
 
 只看單顆相機時，把 **Fixed Frame** 設成該相機的 frame（例如 `front_stereo_camera_link`），按 **Add**，在 **By display type** 選 **PointCloud2**，再把它的 **Topic** 選成該相機的 `depth/color/points`，會看到用彩色影像上色的點雲。
 
@@ -334,7 +338,7 @@ cp ~/amr_dev_config_backup/rs_camera.yaml ~/amr_dev/ros2_ws/src/realsense-ros/re
 
 ## 已知限制
 
-- 只驗證過兩顆 D435i，以及上面 `rs_camera.yaml` 的解析度與幀率。提高設定值會增加 USB 頻寬和運算量，請自行測試。
+- 只驗證過兩顆（base）和三顆（nurse）D435i，以及上面 `rs_camera.yaml` 的解析度與幀率。提高設定值會增加 USB 頻寬和運算量，請自行測試。
 - 按 Ctrl-C 停止時，可能出現 `failed to terminate '5' seconds after receiving 'SIGINT'` 和 `process has died`，不影響下次啟動。
 - 同一顆相機一次只能由一個程式使用。
 

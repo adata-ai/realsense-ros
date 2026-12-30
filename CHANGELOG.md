@@ -3,10 +3,16 @@
 - `rs_camera.launch.py` now reads the package's own `config/rs_camera.yaml` by default.
   The `config_root` argument is removed; pass `config_file` to use another file.
 - `config/example_2cam.yaml` uses placeholders instead of real serial numbers.
+- `rs_camera.yaml` has an optional entry for the top camera of the nurse version.
+- `rs_camera.launch.py` starts each camera `camera_start_delay_sec` after the previous
+  one. Before, every camera after the first started at the same time.
 
 - `rs_camera.launch.py` 預設讀套件自帶的 `config/rs_camera.yaml`。移除 `config_root`
   參數；要用別的設定檔時，用 `config_file` 指定。
 - `config/example_2cam.yaml` 的相機序號改成待填的欄位。
+- `rs_camera.yaml` 新增 nurse 車型上層相機的設定，預設註解掉。
+- `rs_camera.launch.py` 改成每顆相機都比前一顆晚 `camera_start_delay_sec` 秒啟動。
+  之前第二顆以後的相機會同時啟動。
 
 ## v1.0.0 — 2026-10-06
 
