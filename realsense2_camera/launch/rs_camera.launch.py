@@ -98,7 +98,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'camera_start_delay_sec',
-            default_value='20.0',
+            default_value='5.0',
             description='Delay before starting each additional RealSense camera.'
         ),
         # OpaqueFunction calls our function to generate the nodes at launch time
