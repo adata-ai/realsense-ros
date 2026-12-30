@@ -122,7 +122,7 @@ rs-enumerate-devices -s
 
 一顆相機一次只能被一個程式開啟，請先關掉 `realsense-viewer` 和其他相機節點。
 
-這時還不用填 `rs_camera.yaml`，序號是從相機本身讀出來的。先把列出的序號記下來：base 車型兩顆，nurse 車型多一顆上層相機，共三顆。
+這時還不用填 `rs_camera.yaml`，序號是從相機本身讀出來的。先把列出的序號記下來：all 車型兩顆，nurse 車型多一顆上層相機，共三顆。
 
 ### 分辨前、後、上層相機
 
@@ -203,7 +203,7 @@ cameras:
     unite_imu_method: 2    # publish both on a single imu topic
 ```
 
-nurse 車型的上層相機 `top_stereo_camera` 寫在檔案最後，預設是註解。使用時把整段開頭的 `# ` 刪掉，讓 `- name` 和前兩顆對齊，再填入序號。設定和前相機相同。base 車型不用改。
+nurse 車型的上層相機 `top_stereo_camera` 寫在檔案最後，預設是註解。使用時把整段開頭的 `# ` 刪掉，讓 `- name` 和前兩顆對齊，再填入序號。設定和前相機相同。all 車型不用改。
 
 `name`、`namespace`、`serial_no`、`resolution`、`depth_resolution` 以外的欄位，會直接當成參數傳給相機節點；沒寫的參數則用相機節點自己的預設值。`enable_infra1`、`enable_infra2` 一定要設成 `false`，否則紅外線串流會用預設的解析度和幀率，跟深度串流一起開，結果收不到影像。
 
@@ -338,7 +338,7 @@ cp ~/amr_dev_config_backup/rs_camera.yaml ~/amr_dev/ros2_ws/src/realsense-ros/re
 
 ## 已知限制
 
-- 只驗證過兩顆（base）和三顆（nurse）D435i，以及上面 `rs_camera.yaml` 的解析度與幀率。提高設定值會增加 USB 頻寬和運算量，請自行測試。
+- 只驗證過兩顆（all）和三顆（nurse）D435i，以及上面 `rs_camera.yaml` 的解析度與幀率。提高設定值會增加 USB 頻寬和運算量，請自行測試。
 - 按 Ctrl-C 停止時，可能出現 `failed to terminate '5' seconds after receiving 'SIGINT'` 和 `process has died`，不影響下次啟動。
 - 同一顆相機一次只能由一個程式使用。
 

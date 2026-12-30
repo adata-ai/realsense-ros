@@ -3,7 +3,7 @@
 #
 # Fill in each camera's serial number (rs-enumerate-devices -s). Keep the quotes,
 # so the number is read as a string. The nurse version has a third camera at the
-# top: uncomment the last entry. The base version uses only the first two.
+# top: uncomment the last entry. The all version (no cabinet) uses only the first two.
 #
 # Any key other than name, namespace, serial_no, resolution and depth_resolution
 # is passed to the camera node as a parameter. Keys that are not listed keep the
