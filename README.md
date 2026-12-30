@@ -225,7 +225,7 @@ ros2 launch realsense2_camera rs_camera.launch.py
 
 要用別的設定檔時，用 `config_file` 指定，例如 `config_file:=$HOME/amr_dev/my_camera.yaml`。這裡不能用 `~`，接在 `:=` 後面的 `~` 不會展開成家目錄。
 
-每顆相機比前一顆晚 5 秒啟動，避免互相干擾：第二顆在第 5 秒，第三顆在第 10 秒。這是 `camera_start_delay_sec` 的預設值，在 MIC-732 上用三顆相機連續重啟 8 次都正常。相機啟動時當掉的話，把間隔加長，例如 `camera_start_delay_sec:=20.0`。
+每顆相機比前一顆晚 5 秒啟動，避免互相干擾：第二顆在第 5 秒，第三顆在第 10 秒。這是 `camera_start_delay_sec` 的預設值，在 MIC-732 上用三顆相機連續重啟 8 次、冷開機 3 次都正常。相機啟動時當掉的話，把間隔加長，例如 `camera_start_delay_sec:=20.0`。
 
 ### 啟動後的輸出
 

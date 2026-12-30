@@ -5,8 +5,8 @@
 The camera launch works right after cloning: fill in the serial numbers and start. The nurse version can also start its top camera, which is off by default.
 
 - **Version:** 1.0.0 → 2.0.0 (MAJOR). The launch argument `config_root` is removed; pass `config_file` instead. Topics are unchanged.
-- **Verified on the robot:** AMR50 nurse, 2026-12-30, three cameras, 8 restarts. **Not yet verified:** a cold boot and a base robot with the 5 s delay.
-- **Deploy:** test a cold boot before rollout. Set `camera_start_delay_sec:=20.0` to return to the old delay.
+- **Verified on the robot:** AMR50 nurse, 2026-12-30, three cameras, 8 restarts and 3 cold boots, one of them after a direct power cut. **Not yet verified:** a base robot with the 5 s delay.
+- **Deploy:** set `camera_start_delay_sec:=20.0` to return to the old delay.
 
 Changes:
 
@@ -23,8 +23,8 @@ Changes:
 clone 後填好序號就能啟動相機。nurse 車型可以另外啟動上層相機，預設關閉。
 
 - **版號：**1.0.0 → 2.0.0（MAJOR）。移除 launch 參數 `config_root`，改用 `config_file`。topic 不變。
-- **上車驗證：**AMR50 nurse，2026-12-30，三顆相機重啟 8 次。**尚未驗證：**冷開機，以及 base 車型使用 5 秒間隔。
-- **部署：**上線前先測冷開機。要回到舊的間隔時，設定 `camera_start_delay_sec:=20.0`。
+- **上車驗證：**AMR50 nurse，2026-12-30，三顆相機重啟 8 次、冷開機 3 次，其中一次是直接斷電。**尚未驗證：**base 車型使用 5 秒間隔。
+- **部署：**要回到舊的間隔時，設定 `camera_start_delay_sec:=20.0`。
 
 變更：
 
