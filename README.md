@@ -44,7 +44,11 @@ ls /etc/udev/rules.d/ | grep realsense
 
 ## 執行環境
 
-除了[主機需求](#主機需求)和[備份設定檔](#備份設定檔)，以下指令都在 **container 裡**執行。container 的建立和進入方式見 `docker` repo 的 README，進入後會自動 source ROS 2 和 workspace。
+除了[主機需求](#主機需求)和[備份設定檔](#備份設定檔)，以下指令都在 **container 裡**執行。container 的建立和進入方式見 [amr_dev_docker](https://github.com/adata-ai/amr_dev_docker) 的 README（本文件稱為 `docker` repo），進入後會自動 source ROS 2 和 workspace。clone 時請把資料夾改名成 `docker`：
+
+```bash
+git clone -b main https://github.com/adata-ai/amr_dev_docker.git ~/amr_dev/docker
+```
 
 已經照 `docker` repo 的 README 做到編譯完成時，直接從[執行](#執行)開始。標示「（選做）」的步驟預設收起來，符合說明的情況時才需要展開。
 
@@ -209,14 +213,15 @@ cameras:
 - **IMU 頻率**：`accel_fps`、`gyro_fps` 指定加速度計和陀螺儀的頻率（Hz），和影像的 `fps` 無關。
 - **前相機 IMU**：只有後相機開 IMU。`enable_accel`、`enable_gyro` 在相機節點的預設值是 `true`，所以前相機要明確設成 `false`，不能省略。
 
-啟動兩顆相機。一定要指定 `config_file`，因為 launch 檔的預設路徑在你的機器上不存在：
+啟動兩顆相機，預設會讀上面的 `rs_camera.yaml`：
 
 ```bash
-ros2 launch realsense2_camera rs_camera.launch.py \
-    config_file:=$HOME/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml
+ros2 launch realsense2_camera rs_camera.launch.py
 ```
 
-repo 放在別的位置時，請改成實際路徑。這裡不能用 `~`，接在 `:=` 後面的 `~` 不會展開成家目錄。改完 `rs_camera.yaml` 重新 launch 就生效，不用重新編譯。
+照本文件用 `--symlink-install` 編譯時，改完 `rs_camera.yaml` 重新 launch 就生效，不用重新編譯。
+
+要用別的設定檔時，用 `config_file` 指定，例如 `config_file:=$HOME/amr_dev/my_camera.yaml`。這裡不能用 `~`，接在 `:=` 後面的 `~` 不會展開成家目錄。
 
 第二顆相機會晚 20 秒啟動，避免和第一顆互相干擾。這是 `camera_start_delay_sec` 的預設值，我們只驗證過這個值。
 
@@ -285,7 +290,9 @@ ros2 topic hz /front_stereo_camera/color/image_raw
 rviz2
 ```
 
-把 **Fixed Frame** 設成該相機的 frame（例如 `front_stereo_camera_link`），按 **Add**，在 **By display type** 選 **PointCloud2**，再把它的 **Topic** 選成該相機的 `depth/color/points`，會看到用彩色影像上色的點雲。
+要同時看兩顆相機和車體，先啟動 [amr_description](https://github.com/adata-ai/amr_description)，再把 **Fixed Frame** 設成 `base_link`。
+
+只看單顆相機時，把 **Fixed Frame** 設成該相機的 frame（例如 `front_stereo_camera_link`），按 **Add**，在 **By display type** 選 **PointCloud2**，再把它的 **Topic** 選成該相機的 `depth/color/points`，會看到用彩色影像上色的點雲。
 
 前相機的點雲，左下角是彩色影像（Fixed Frame：`front_stereo_camera_link`）：
 
